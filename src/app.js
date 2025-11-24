@@ -2,8 +2,10 @@ const express = require("express");
 const app = express();
 const PORT = 8080;
 const { engine } = require("express-handlebars");
-const path = require("path")
-// Middlewares
+const path = require("path");
+const ProductManager = require("./managers/ProductManager");
+
+//------------------Middlewares--------------------------
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 //handlebars
@@ -18,79 +20,113 @@ app.engine(
 )
 app.set("view engine", "hbs")
 app.set("views", path.join(__dirname, "views"))
+//------------------Middlewares--------------------------
+
+//------------------Router-------------------------------
 // Importar routers
 const apiRouter = require("./routes/index.router");
 app.use("/api", apiRouter);
 //statics
 app.use("/public", express.static(path.join(__dirname, "../public")))
 app.use("/css", express.static(path.join(__dirname, "../public/css")))
+
+// Instanciar ProductManager
+const productManager = new ProductManager();
+
+//------------------Router-------------------------------
+
+//------------------Primer Render------------------------
 app.get("/", (req, res) => {
-  try{
-  res.status(200)
-  return res.render("pages/home", {});
-}catch (error) {
+  try {
+    res.status(200);
+    return res.render("pages/home", {});
+  } catch (error) {
     res.status(500).json({ error: "Error al cargar la pagina" });
   }
 });
-const db_deportivos = [
-  { id: 1, marca: "Ferrari", modelo: "488 Spider", año: 2020, precio: 250000 },
-  { id: 2, marca: "Lamborghini", modelo: "Huracan EVO", año: 2021, precio: 300000 },
-  { id: 3, marca: "Porsche", modelo: "911 Turbo S", año: 2019, precio: 150000 }
-];
+//------------------Primer Render------------------------
+//------------------Socket.io----------------------------
 
-const db_suv = [
-  { id: 1, marca: "Range Rover", modelo: "Velar", año: 2020, precio: 90000 },
-  { id: 2, marca: "Jeep", modelo: "Grand Cherokee", año: 2021, precio: 75000 },
-  { id: 3, marca: "Toyota", modelo: "Land Cruiser", año: 2019, precio: 85000 }
-];
-
-app.get("/api/deportivos", (req, res) => {
+//------------------Socket.io----------------------------
+// Rutas para obtener productos por categoría usando ProductManager
+app.get("/api/deportivos", async (req, res) => {
   try {
-    res.status(200).json(db_deportivos);
+    const allProducts = await productManager.getProducts();
+    const deportivos = allProducts.filter((p) => p.categoria === "deportivo");
+    res.status(200).json(deportivos);
   } catch (error) {
+    console.error("Error al cargar deportivos:", error);
     res.status(500).json({ error: "Error al cargar la base de datos" });
   }
 });
 
-app.get("/api/suv", (req, res) => {
+app.get("/api/suv", async (req, res) => {
   try {
-    res.status(200).json(db_suv);
+    const allProducts = await productManager.getProducts();
+    const suvs = allProducts.filter((p) => p.categoria === "suv");
+    res.status(200).json(suvs);
   } catch (error) {
+    console.error("Error al cargar SUVs:", error);
     res.status(500).json({ error: "Error al cargar la base de datos" });
   }
 });
 
-//filtrados por id
-app.get("/api/deportivos/:id", (req, res) => {
+// Filtrados por id
+app.get("/api/deportivos/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const deportivo = db_deportivos.find((d) => d.id === parseInt(id));
+    
+    // Validar que el ID sea un número válido
+    const productId = parseInt(id);
+    if (isNaN(productId)) {
+      return res.status(400).json({ error: "El ID debe ser un número válido" });
+    }
+    
+    const allProducts = await productManager.getProducts();
+    const deportivo = allProducts.find(
+      (p) => p.id === productId && p.categoria === "deportivo"
+    );
 
     if (deportivo) {
       res.status(200).json(deportivo);
     } else {
-      res.status(404).json({ error: "el deportivo no se encontro" });
+      res.status(404).json({ error: "El deportivo no se encontró" });
     }
   } catch (error) {
+    console.error("Error al obtener el deportivo:", error);
     res.status(500).json({ error: "Error al obtener el deportivo" });
   }
 });
 
-app.get("/api/suv/:id", (req, res) => {
+app.get("/api/suv/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const suv = db_suv.find((s) => s.id === parseInt(id));
+    
+    // Validar que el ID sea un número válido
+    const productId = parseInt(id);
+    if (isNaN(productId)) {
+      return res.status(400).json({ error: "El ID debe ser un número válido" });
+    }
+    
+    const allProducts = await productManager.getProducts();
+    const suv = allProducts.find(
+      (p) => p.id === productId && p.categoria === "suv"
+    );
     if (suv) {
       res.status(200).json(suv);
     } else {
-      res.status(404).json({ error: "el suv o camioneta familiar no se encontro" });
+      res.status(404).json({ error: "El SUV o camioneta familiar no se encontró" });
     }
   } catch (error) {
+    console.error("Error al obtener el suv:", error);
     res.status(500).json({ error: "Error al obtener el suv" });
   }
 });
-//ejecucion del servidor
-app.listen(PORT, () => {
-  console.log(`Example app listening on port http://localhost:${PORT}`);
-});
+// Ejecución del servidor (solo si se ejecuta directamente)
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Servidor funcionando en http://localhost:${PORT}`);
+  });
+}
+
 module.exports = app;

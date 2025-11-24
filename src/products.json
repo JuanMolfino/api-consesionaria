@@ -4,41 +4,47 @@
     "marca": "Ferrari",
     "modelo": "488 Spider",
     "año": 2020,
-    "precio": 250000
+    "precio": 250000,
+    "categoria": "deportivo"
   },
   {
     "id": 2,
     "marca": "Lamborghini",
     "modelo": "Huracan EVO",
     "año": 2021,
-    "precio": 300000
+    "precio": 300000,
+    "categoria": "deportivo"
   },
   {
     "id": 3,
     "marca": "Porsche",
     "modelo": "911 Turbo S",
     "año": 2019,
-    "precio": 150000
+    "precio": 150000,
+    "categoria": "deportivo"
   },
   {
     "id": 4,
     "marca": "Range Rover",
     "modelo": "Velar",
     "año": 2020,
-    "precio": 90000
+    "precio": 90000,
+    "categoria": "suv"
   },
   {
     "id": 5,
     "marca": "Jeep",
     "modelo": "Grand Cherokee",
     "año": 2021,
-    "precio": 75000
+    "precio": 75000,
+    "categoria": "suv"
   },
   {
     "id": 6,
     "marca": "Toyota",
     "modelo": "Land Cruiser",
     "año": 2019,
-    "precio": 85000
+    "precio": 85000,
+    "categoria": "suv"
   }
 ]

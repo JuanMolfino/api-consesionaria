@@ -19,7 +19,14 @@ router.get("/", async (req, res) => {
 router.get("/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const client = await clientManager.getClientById(id);
+    
+    // Validar que el ID sea un número válido
+    const clientId = parseInt(id);
+    if (isNaN(clientId)) {
+      return res.status(400).json({ error: "El ID debe ser un número válido" });
+    }
+    
+    const client = await clientManager.getClientById(clientId);
     
     if (client) {
       res.status(200).json(client);
@@ -54,8 +61,15 @@ router.post("/", async (req, res) => {
 router.put("/:id", async (req, res) => {
   try {
     const { id } = req.params;
+    
+    // Validar que el ID sea un número válido
+    const clientId = parseInt(id);
+    if (isNaN(clientId)) {
+      return res.status(400).json({ error: "El ID debe ser un número válido" });
+    }
+    
     const updateData = req.body;
-    const updatedClient = await clientManager.updateClient(id, updateData);
+    const updatedClient = await clientManager.updateClient(clientId, updateData);
     
     if (updatedClient) {
       res.status(200).json({ modificado: true, cliente: updatedClient });
@@ -72,7 +86,14 @@ router.put("/:id", async (req, res) => {
 router.delete("/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const deletedClient = await clientManager.deleteClient(id);
+    
+    // Validar que el ID sea un número válido
+    const clientId = parseInt(id);
+    if (isNaN(clientId)) {
+      return res.status(400).json({ error: "El ID debe ser un número válido" });
+    }
+    
+    const deletedClient = await clientManager.deleteClient(clientId);
     
     if (deletedClient) {
       if (deletedClient.deleted) {

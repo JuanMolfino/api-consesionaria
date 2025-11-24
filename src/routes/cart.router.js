@@ -26,7 +26,14 @@ router.post("/", async (req, res) => {
 router.get("/:cid", async (req, res) => {
   try {
     const { cid } = req.params;
-    const cart = await cartManager.getCartById(cid);
+    
+    // Validar que el ID sea un número válido
+    const cartId = parseInt(cid);
+    if (isNaN(cartId)) {
+      return res.status(400).json({ error: "El ID del carrito debe ser un número válido" });
+    }
+    
+    const cart = await cartManager.getCartById(cartId);
     
     if (cart) {
       res.status(200).json(cart);
@@ -44,20 +51,32 @@ router.post("/:cid/product/:pid", async (req, res) => {
   try {
     const { cid, pid } = req.params;
     
+    // Validar que los IDs sean números válidos
+    const cartId = parseInt(cid);
+    const productId = parseInt(pid);
+    
+    if (isNaN(cartId)) {
+      return res.status(400).json({ error: "El ID del carrito debe ser un número válido" });
+    }
+    
+    if (isNaN(productId)) {
+      return res.status(400).json({ error: "El ID del producto debe ser un número válido" });
+    }
+    
     // Verificar que el producto existe
-    const product = await productManager.getProductById(pid);
+    const product = await productManager.getProductById(productId);
     if (!product) {
       return res.status(404).json({ error: "Producto no encontrado" });
     }
     
     // Verificar que el carrito existe
-    const cart = await cartManager.getCartById(cid);
+    const cart = await cartManager.getCartById(cartId);
     if (!cart) {
       return res.status(404).json({ error: "Carrito no encontrado" });
     }
     
     // Agregar producto al carrito
-    const updatedCart = await cartManager.addProductToCart(cid, pid);
+    const updatedCart = await cartManager.addProductToCart(cartId, productId);
     if (updatedCart) {
       res.status(200).json({ 
         actualizado: true, 

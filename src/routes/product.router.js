@@ -15,11 +15,24 @@ router.get("/", async (req, res) => {
   }
 });
 
+// GET /api/products/realtimeproducts - Vista de productos en tiempo real
+// IMPORTANTE: Esta ruta debe ir ANTES de /:pid para evitar conflictos
+router.get("/realtimeproducts", (req, res) => {
+  return res.render("../views/pages/realTimeProducts", {});
+});
+
 // GET /api/products/:pid - Obtener producto por ID
 router.get("/:pid", async (req, res) => {
   try {
     const { pid } = req.params;
-    const product = await productManager.getProductById(pid);
+    
+    // Validar que el ID sea un número válido
+    const productId = parseInt(pid);
+    if (isNaN(productId)) {
+      return res.status(400).json({ error: "El ID debe ser un número válido" });
+    }
+    
+    const product = await productManager.getProductById(productId);
     
     if (product) {
       res.status(200).json(product);
@@ -35,7 +48,45 @@ router.get("/:pid", async (req, res) => {
 // POST /api/products - Crear nuevo producto
 router.post("/", async (req, res) => {
   try {
-    const productData = req.body;
+    const { marca, modelo, año, precio, categoria } = req.body;
+    
+    // Validar campos requeridos
+    if (!marca || !modelo || !año || !precio || !categoria) {
+      return res.status(400).json({ 
+        error: "Faltan campos requeridos: marca, modelo, año, precio y categoria son obligatorios" 
+      });
+    }
+    
+    // Validar tipos de datos
+    if (typeof marca !== "string" || typeof modelo !== "string" || typeof categoria !== "string") {
+      return res.status(400).json({ error: "marca, modelo y categoria deben ser strings" });
+    }
+    
+    const añoNum = parseInt(año);
+    const precioNum = parseFloat(precio);
+    
+    if (isNaN(añoNum) || isNaN(precioNum)) {
+      return res.status(400).json({ error: "año debe ser un número entero y precio un número" });
+    }
+    
+    if (precioNum <= 0) {
+      return res.status(400).json({ error: "El precio debe ser mayor a 0" });
+    }
+    
+    // Validar categoría
+    const categoriasValidas = ["deportivo", "suv"];
+    if (!categoriasValidas.includes(categoria.toLowerCase())) {
+      return res.status(400).json({ error: `La categoría debe ser una de: ${categoriasValidas.join(", ")}` });
+    }
+    
+    const productData = {
+      marca,
+      modelo,
+      año: añoNum,
+      precio: precioNum,
+      categoria: categoria.toLowerCase()
+    };
+    
     const newProduct = await productManager.addProduct(productData);
     
     if (newProduct) {
@@ -53,8 +104,43 @@ router.post("/", async (req, res) => {
 router.put("/:pid", async (req, res) => {
   try {
     const { pid } = req.params;
+    
+    // Validar que el ID sea un número válido
+    const productId = parseInt(pid);
+    if (isNaN(productId)) {
+      return res.status(400).json({ error: "El ID debe ser un número válido" });
+    }
+    
     const updateData = req.body;
-    const updatedProduct = await productManager.updateProduct(pid, updateData);
+    
+    // Validar categoría si se proporciona
+    if (updateData.categoria) {
+      const categoriasValidas = ["deportivo", "suv"];
+      if (!categoriasValidas.includes(updateData.categoria.toLowerCase())) {
+        return res.status(400).json({ error: `La categoría debe ser una de: ${categoriasValidas.join(", ")}` });
+      }
+      updateData.categoria = updateData.categoria.toLowerCase();
+    }
+    
+    // Validar precio si se proporciona
+    if (updateData.precio !== undefined) {
+      const precioNum = parseFloat(updateData.precio);
+      if (isNaN(precioNum) || precioNum <= 0) {
+        return res.status(400).json({ error: "El precio debe ser un número mayor a 0" });
+      }
+      updateData.precio = precioNum;
+    }
+    
+    // Validar año si se proporciona
+    if (updateData.año !== undefined) {
+      const añoNum = parseInt(updateData.año);
+      if (isNaN(añoNum)) {
+        return res.status(400).json({ error: "El año debe ser un número entero" });
+      }
+      updateData.año = añoNum;
+    }
+    
+    const updatedProduct = await productManager.updateProduct(productId, updateData);
     
     if (updatedProduct) {
       res.status(200).json({ actualizado: true, product: updatedProduct });
@@ -71,7 +157,14 @@ router.put("/:pid", async (req, res) => {
 router.delete("/:pid", async (req, res) => {
   try {
     const { pid } = req.params;
-    const deleted = await productManager.deleteProduct(pid);
+    
+    // Validar que el ID sea un número válido
+    const productId = parseInt(pid);
+    if (isNaN(productId)) {
+      return res.status(400).json({ error: "El ID debe ser un número válido" });
+    }
+    
+    const deleted = await productManager.deleteProduct(productId);
     
     if (deleted) {
       res.status(200).json({ eliminado: true, mensaje: "Producto eliminado correctamente" });

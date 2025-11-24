@@ -1,0 +1,61 @@
+<h1>Productos en tiempo real</h1>
+
+<ul id="lista"></ul>
+
+<form id="formProducto">
+    <input name="marca" placeholder="Marca" required>
+    <input name="modelo" placeholder="Modelo" required>
+    <input name="año" type="number" placeholder="Año" required>
+    <input name="precio" type="number" step="0.01" placeholder="Precio" required>
+    <select name="categoria" required>
+        <option value="">Seleccione categoría</option>
+        <option value="deportivo">Deportivo</option>
+        <option value="suv">SUV</option>
+    </select>
+    <button type="submit">Agregar</button>
+</form>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io();
+
+    const lista = document.getElementById("lista");
+    const form = document.getElementById("formProducto");
+
+    socket.on("productosActualizados", productos => {
+        lista.innerHTML = "";
+        productos.forEach(p => {
+            const item = document.createElement("li");
+            item.innerHTML = `
+                <strong>${p.marca} ${p.modelo}</strong> - 
+                Año: ${p.año} - 
+                Precio: $${p.precio} - 
+                Categoría: ${p.categoria}
+                <button onclick="eliminarProducto(${p.id})">Eliminar</button>
+            `;
+            lista.appendChild(item);
+        });
+    });
+
+    form.addEventListener("submit", e => {
+        e.preventDefault();
+        const data = {
+            marca: form.marca.value,
+            modelo: form.modelo.value,
+            año: parseInt(form.año.value),
+            precio: parseFloat(form.precio.value),
+            categoria: form.categoria.value
+        };
+
+        socket.emit("nuevoProducto", data);
+        form.reset();
+    });
+
+    function eliminarProducto(id) {
+        socket.emit("eliminarProducto", id);
+    }
+
+    socket.on("error", (error) => {
+        alert(error.mensaje);
+    });
+</script>
