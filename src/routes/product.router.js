@@ -7,11 +7,37 @@ const productManager = new ProductManager();
 // GET /api/products/ - Listar todos los productos
 router.get("/", async (req, res) => {
   try {
-    const products = await productManager.getProducts();
-    res.status(200).json(products);
+    const { limit, page, sort } = req.query;
+    
+    const options = {
+      limit: limit ? parseInt(limit) : 10,
+      page: page ? parseInt(page) : 1,
+      sort: sort || undefined,
+      query: {}
+    };
+
+    // Parsear query params - Express parsea query[category] como string literal
+    if (req.query.query && typeof req.query.query === 'object' && req.query.query.category) {
+      options.query.category = req.query.query.category;
+    } else if (req.query['query[category]']) {
+      options.query.category = req.query['query[category]'];
+    } else if (req.query.category) {
+      options.query.category = req.query.category;
+    }
+
+    if (req.query.query && typeof req.query.query === 'object' && req.query.query.availability !== undefined) {
+      options.query.availability = req.query.query.availability;
+    } else if (req.query['query[availability]'] !== undefined) {
+      options.query.availability = req.query['query[availability]'];
+    } else if (req.query.availability !== undefined) {
+      options.query.availability = req.query.availability;
+    }
+
+    const result = await productManager.getProducts(options);
+    res.status(200).json(result);
   } catch (error) {
     console.error("Error al obtener los productos:", error);
-    res.status(500).json({ error: "Error al obtener los productos" });
+    res.status(500).json({ status: 'error', error: "Error al obtener los productos" });
   }
 });
 
@@ -26,13 +52,7 @@ router.get("/:pid", async (req, res) => {
   try {
     const { pid } = req.params;
     
-    // Validar que el ID sea un número válido
-    const productId = parseInt(pid);
-    if (isNaN(productId)) {
-      return res.status(400).json({ error: "El ID debe ser un número válido" });
-    }
-    
-    const product = await productManager.getProductById(productId);
+    const product = await productManager.getProductById(pid);
     
     if (product) {
       res.status(200).json(product);
@@ -104,13 +124,6 @@ router.post("/", async (req, res) => {
 router.put("/:pid", async (req, res) => {
   try {
     const { pid } = req.params;
-    
-    // Validar que el ID sea un número válido
-    const productId = parseInt(pid);
-    if (isNaN(productId)) {
-      return res.status(400).json({ error: "El ID debe ser un número válido" });
-    }
-    
     const updateData = req.body;
     
     // Validar categoría si se proporciona
@@ -140,7 +153,7 @@ router.put("/:pid", async (req, res) => {
       updateData.año = añoNum;
     }
     
-    const updatedProduct = await productManager.updateProduct(productId, updateData);
+    const updatedProduct = await productManager.updateProduct(pid, updateData);
     
     if (updatedProduct) {
       res.status(200).json({ actualizado: true, product: updatedProduct });
@@ -158,13 +171,7 @@ router.delete("/:pid", async (req, res) => {
   try {
     const { pid } = req.params;
     
-    // Validar que el ID sea un número válido
-    const productId = parseInt(pid);
-    if (isNaN(productId)) {
-      return res.status(400).json({ error: "El ID debe ser un número válido" });
-    }
-    
-    const deleted = await productManager.deleteProduct(productId);
+    const deleted = await productManager.deleteProduct(pid);
     
     if (deleted) {
       res.status(200).json({ eliminado: true, mensaje: "Producto eliminado correctamente" });

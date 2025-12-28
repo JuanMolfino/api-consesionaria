@@ -3,6 +3,7 @@ const PORT = 8080;
 const http = require("http");
 const { Server } = require("socket.io");
 const ProductManager = require("./src/managers/ProductManager");
+const connectDB = require("./src/config/database");
 
 // Crear instancia de ProductManager
 const productManager = new ProductManager();
@@ -64,8 +65,10 @@ io.on("connection", (socket) => {
     });
 });
 
-// Iniciar el servidor (usar server.listen, no app.listen)
+// Conectar MongoDB y luego iniciar el servidor
+connectDB().then(() => {
 server.listen(PORT, () => {
   console.log(`Servidor funcionando en http://localhost:${PORT}`);
+  });
 });
 

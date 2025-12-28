@@ -12,10 +12,12 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "express-handlebars": "^8.0.3",
     "handlebars": "^4.7.8",
     "mongo": "^0.1.0",
+    "mongoose": "^9.0.0",
     "socket.io": "^4.8.1",
     "uuid": "^13.0.0"
   }

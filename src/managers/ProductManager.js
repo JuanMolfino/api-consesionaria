@@ -1,142 +1,110 @@
-const fs = require("fs").promises;
-const path = require("path");
+const Product = require("../models/Product");
 
 class ProductManager {
   constructor() {
-    this.path = path.join(__dirname, "../products.json");
-    this.products = [];
-    this.initialized = false;
   }
 
-  // Inicializar cargando productos desde el archivo
-  async init() {
-    if (!this.initialized) {
-      await this.loadProducts();
-      this.initialized = true;
+  async getProducts(options = {}) {
+    const {
+      limit = 10,
+      page = 1,
+      sort,
+      query = {}
+    } = options;
+
+    const filter = {};
+
+    if (query.category) {
+      filter.categoria = query.category;
     }
-  }
 
-  // Cargar productos desde el archivo de manera asíncrona
-  async loadProducts() {
-    try {
-      const fileContent = await fs.readFile(this.path, "utf-8");
-      this.products = JSON.parse(fileContent);
-    } catch (error) {
-      if (error.code === 'ENOENT') {
-        // El archivo no existe, crear uno vacío
-        this.products = [];
-        await this.saveProducts();
-      } else {
-        console.error("Error al cargar productos:", error);
-        throw new Error(`Error al cargar productos: ${error.message}`);
-      }
+    if (query.availability !== undefined) {
+      filter.disponibilidad = query.availability === 'true' || query.availability === true;
     }
-  }
 
-  // Guardar productos en el archivo de manera asíncrona
-  async saveProducts() {
-    try {
-      await fs.writeFile(this.path, JSON.stringify(this.products, null, 2), "utf-8");
-      return true;
-    } catch (error) {
-      console.error("Error al guardar productos:", error);
-      throw new Error(`Error al guardar productos: ${error.message}`);
+    const skip = (page - 1) * limit;
+    const sortOption = {};
+
+    if (sort === 'asc') {
+      sortOption.precio = 1;
+    } else if (sort === 'desc') {
+      sortOption.precio = -1;
     }
-  }
 
-  // Obtener todos los productos
-  async getProducts() {
-    await this.init();
-    return this.products;
-  }
+    const [products, total] = await Promise.all([
+      Product.find(filter)
+        .sort(sortOption)
+        .skip(skip)
+        .limit(limit)
+        .lean(),
+      Product.countDocuments(filter)
+    ]);
 
-  // Obtener producto por ID
-  async getProductById(pid) {
-    await this.init();
-    const product = this.products.find((p) => p.id === parseInt(pid));
-    return product || null;
-  }
+    const totalPages = Math.ceil(total / limit);
+    const hasPrevPage = page > 1;
+    const hasNextPage = page < totalPages;
+    const prevPage = hasPrevPage ? page - 1 : null;
+    const nextPage = hasNextPage ? page + 1 : null;
 
-  // Agregar un nuevo producto
-  async addProduct(productData) {
-    await this.init();
-    
-    // Generar ID único
-    const maxId = this.products.length > 0 
-      ? Math.max(...this.products.map((p) => p.id)) 
-      : 0;
-    const newId = maxId + 1;
+    const baseUrl = '/api/products';
+    const queryParams = new URLSearchParams();
+    if (limit !== 10) queryParams.append('limit', limit);
+    if (query.category) queryParams.append('category', query.category);
+    if (query.availability !== undefined) queryParams.append('availability', query.availability);
+    if (sort) queryParams.append('sort', sort);
 
-    const newProduct = {
-      id: newId,
-      ...productData
+    const queryString = queryParams.toString();
+    const separator = queryString ? '&' : '?';
+
+    const prevLink = hasPrevPage 
+      ? `${baseUrl}${queryString ? '?' + queryString : ''}${separator}page=${prevPage}`
+      : null;
+    const nextLink = hasNextPage
+      ? `${baseUrl}${queryString ? '?' + queryString : ''}${separator}page=${nextPage}`
+      : null;
+
+    return {
+      status: 'success',
+      payload: products,
+      totalPages,
+      prevPage,
+      nextPage,
+      page,
+      hasPrevPage,
+      hasNextPage,
+      prevLink,
+      nextLink
     };
-
-    this.products.push(newProduct);
-    
-    try {
-      await this.saveProducts();
-      return newProduct;
-    } catch (error) {
-      // Revertir el cambio si falla el guardado
-      this.products.pop();
-      throw error;
-    }
   }
 
-  // Actualizar un producto
-  async updateProduct(pid, updateData) {
-    await this.init();
-    
-    const productIndex = this.products.findIndex((p) => p.id === parseInt(pid));
-    
-    if (productIndex === -1) {
+  async getProductById(pid) {
+    try {
+      const product = await Product.findById(pid);
+      return product || null;
+    } catch (error) {
       return null;
     }
-
-    // Guardar el estado original para poder revertir
-    const originalProduct = { ...this.products[productIndex] };
-
-    // No permitir actualizar el ID
-    const { id, ...dataToUpdate } = updateData;
-    
-    // Actualizar campos
-    Object.keys(dataToUpdate).forEach((key) => {
-      if (dataToUpdate[key] !== undefined) {
-        this.products[productIndex][key] = dataToUpdate[key];
-      }
-    });
-
-    try {
-      await this.saveProducts();
-      return this.products[productIndex];
-    } catch (error) {
-      // Revertir cambios si falla el guardado
-      this.products[productIndex] = originalProduct;
-      throw error;
-    }
   }
 
-  // Eliminar un producto
-  async deleteProduct(pid) {
-    await this.init();
-    
-    const productIndex = this.products.findIndex((p) => p.id === parseInt(pid));
-    
-    if (productIndex === -1) {
-      return false;
-    }
+  async addProduct(productData) {
+    const newProduct = new Product(productData);
+    await newProduct.save();
+    return newProduct;
+  }
 
-    const deletedProduct = this.products.splice(productIndex, 1)[0];
-    
-    try {
-      await this.saveProducts();
-      return true;
-    } catch (error) {
-      // Revertir el cambio si falla el guardado
-      this.products.splice(productIndex, 0, deletedProduct);
-      throw error;
-    }
+  async updateProduct(pid, updateData) {
+    const { _id, ...dataToUpdate } = updateData;
+    const updatedProduct = await Product.findByIdAndUpdate(
+      pid,
+      dataToUpdate,
+      { new: true }
+    );
+    return updatedProduct;
+  }
+
+  async deleteProduct(pid) {
+    const result = await Product.findByIdAndDelete(pid);
+    return result !== null;
   }
 }
 

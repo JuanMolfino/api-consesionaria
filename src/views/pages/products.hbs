@@ -1,0 +1,108 @@
+<div class="container">
+    <header>
+        <h1>Catálogo de Vehículos</h1>
+        <p>Descubre nuestra selección premium</p>
+    </header>
+    
+    {{#if error}}
+        <div class="error">{{error}}</div>
+    {{/if}}
+
+    {{#if payload}}
+        <div class="products-grid">
+            {{#each payload}}
+                <div class="product-card">
+                    <h3>{{marca}} {{modelo}}</h3>
+                    <p><strong>Año:</strong> {{año}}</p>
+                    <p><strong>Precio:</strong> $<span class="price">{{precio}}</span></p>
+                    <p><strong>Categoría:</strong> 
+                        <span class="badge badge-{{categoria}}">{{categoria}}</span>
+                    </p>
+                    <p><strong>Disponibilidad:</strong> 
+                        {{#if disponibilidad}}
+                            <span class="badge badge-available">Disponible</span>
+                        {{else}}
+                            <span class="badge badge-unavailable">No disponible</span>
+                        {{/if}}
+                    </p>
+                    <div class="product-actions">
+                        <a href="/products/{{_id}}" class="btn-detail">Ver detalles</a>
+                        <button onclick="addToCart('{{_id}}')" class="btn-add-cart">Agregar al carrito</button>
+                    </div>
+                </div>
+            {{/each}}
+        </div>
+
+        <div class="pagination">
+            {{#if hasPrevPage}}
+                <a href="{{prevLink}}" class="btn-prev">← Anterior</a>
+            {{/if}}
+            
+            <span class="page-info">Página {{page}} de {{totalPages}}</span>
+            
+            {{#if hasNextPage}}
+                <a href="{{nextLink}}" class="btn-next">Siguiente →</a>
+            {{/if}}
+        </div>
+        
+        <div style="margin-top: 20px;">
+            <a href="/" class="btn-back">← Volver al inicio</a>
+        </div>
+    {{else}}
+        <p>No hay productos disponibles</p>
+    {{/if}}
+</div>
+
+<script>
+    // Formatear precios
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('.price').forEach(el => {
+            const price = parseFloat(el.textContent);
+            el.textContent = price.toLocaleString('es-AR');
+        });
+    });
+
+    async function addToCart(productId) {
+        let cartId = localStorage.getItem('cartId');
+        
+        if (!cartId) {
+            try {
+                const createResponse = await fetch('/api/carts', {
+                    method: 'POST'
+                });
+                const createData = await createResponse.json();
+                if (createResponse.ok && createData.cart && createData.cart._id) {
+                    cartId = createData.cart._id;
+                    localStorage.setItem('cartId', cartId);
+                } else {
+                    alert('Error al crear carrito. Por favor, ingrese un ID de carrito manualmente.');
+                    cartId = prompt('Ingrese el ID del carrito:');
+                    if (!cartId) return;
+                }
+            } catch (error) {
+                cartId = prompt('Error al crear carrito. Ingrese el ID del carrito:');
+                if (!cartId) return;
+            }
+        }
+        
+        try {
+            const response = await fetch(`/api/carts/${cartId}/product/${productId}`, {
+                method: 'POST'
+            });
+            
+            const data = await response.json();
+            if (response.ok) {
+                alert('Producto agregado al carrito exitosamente!\nCarrito ID: ' + cartId);
+            } else {
+                alert('Error: ' + (data.error || 'Error desconocido'));
+                // Si el carrito no existe, limpiar el localStorage
+                if (data.error && data.error.includes('no encontrado')) {
+                    localStorage.removeItem('cartId');
+                }
+            }
+        } catch (error) {
+            alert('Error al agregar producto al carrito: ' + error.message);
+        }
+    }
+</script>
+

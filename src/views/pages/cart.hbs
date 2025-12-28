@@ -1,0 +1,53 @@
+<div class="container">
+    <header>
+        <h1>Mi Carrito</h1>
+        <p>ID del carrito: {{cart._id}}</p>
+    </header>
+    
+    {{#if error}}
+        <div class="error">{{error}}</div>
+    {{else if products}}
+        <div class="cart-items">
+            {{#each products}}
+                <div class="cart-item">
+                    <h3>{{product.marca}} {{product.modelo}}</h3>
+                    <p><strong>Año:</strong> {{product.año}}</p>
+                    <p><strong>Precio unitario:</strong> $<span class="price">{{product.precio}}</span></p>
+                    <p><strong>Cantidad:</strong> {{quantity}}</p>
+                    <p style="font-size: 1.3rem; color: var(--primary-color); margin-top: 15px;">
+                        <strong>Subtotal:</strong> $<span class="subtotal" data-price="{{product.precio}}" data-quantity="{{quantity}}"></span>
+                    </p>
+                </div>
+            {{/each}}
+        </div>
+        <div class="cart-total">
+            <p>Total de productos: {{products.length}}</p>
+        </div>
+    {{else}}
+        <div style="background: white; padding: 40px; border-radius: 16px; text-align: center; box-shadow: var(--shadow);">
+            <p style="font-size: 1.5rem; color: var(--text-light);">El carrito está vacío</p>
+            <a href="/products" class="btn-all" style="margin-top: 20px; display: inline-block;">Ver productos</a>
+        </div>
+    {{/if}}
+    
+    <a href="/products" class="btn-back">Volver a productos</a>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Formatear precios
+        document.querySelectorAll('.price').forEach(el => {
+            const price = parseFloat(el.textContent);
+            el.textContent = price.toLocaleString('es-AR');
+        });
+        
+        // Calcular subtotales
+        document.querySelectorAll('.subtotal').forEach(el => {
+            const price = parseFloat(el.getAttribute('data-price'));
+            const quantity = parseInt(el.getAttribute('data-quantity'));
+            const subtotal = (price * quantity).toFixed(2);
+            el.textContent = parseFloat(subtotal).toLocaleString('es-AR');
+        });
+    });
+</script>
+
