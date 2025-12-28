@@ -47,7 +47,8 @@ io.on("connection", (socket) => {
             }
             
             await productManager.addProduct(productData);
-            io.emit("productosActualizados", await productManager.getProducts());
+            const result = await productManager.getProducts({ limit: 100 });
+            io.emit("productosActualizados", result.payload);
         } catch (error) {
             console.error("Error al agregar producto:", error);
             socket.emit("error", { mensaje: `Error al agregar el producto: ${error.message}` });
@@ -57,7 +58,8 @@ io.on("connection", (socket) => {
     socket.on("eliminarProducto", async (id) => {
         try {
             await productManager.deleteProduct(id);
-            io.emit("productosActualizados", await productManager.getProducts());
+            const result = await productManager.getProducts({ limit: 100 });
+            io.emit("productosActualizados", result.payload);
         } catch (error) {
             console.error("Error al eliminar producto:", error);
             socket.emit("error", { mensaje: "Error al eliminar el producto" });
